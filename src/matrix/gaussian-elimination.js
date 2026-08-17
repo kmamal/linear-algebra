@@ -9,17 +9,13 @@ const defineFor = memoize((Matrix) => {
 
 	const {
 		__info: { isPrimitive },
-		sub: _sub,
-		mul: _mul,
-		div: _div,
 		eq: _eq,
 		neq: _neq,
 		fromNumber: _fromNumber,
+		_subTo,
+		_mulTo,
+		_divTo,
 	} = Matrix.Algebra
-
-	const _sub$$$ = _sub.$$$
-	const _mulTo = _mul.to
-	const _divTo = _div.to
 
 	const _ZERO = _fromNumber(0)
 
@@ -95,9 +91,12 @@ const defineFor = memoize((Matrix) => {
 					const q = mat[m * N + col]
 					if (_eq(q, _ZERO)) { continue }
 
-					const s = _divTo(_tmp2, q, pivot)
+					const s = _tmp2
+					_divTo(s, q, pivot)
 					for (let n = col; n < N; n++) {
-						_sub$$$(mat[m * N + n], _mulTo(_tmp1, s, mat[row * N + n]))
+						const cell = mat[m * N + n]
+						_mulTo(_tmp1, s, mat[row * N + n])
+						_subTo(cell, cell, _tmp1)
 					}
 				}
 

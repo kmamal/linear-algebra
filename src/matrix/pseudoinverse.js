@@ -8,10 +8,8 @@ const defineFor = memoize((Matrix) => {
 
 	const {
 		__info: { isPrimitive },
-		div: _div,
+		_divTo,
 	} = Matrix.Algebra
-
-	const _div$$$ = _div.$$$
 
 	const { decomposeSVD } = require('./decompose-svd').defineFor(Matrix)
 
@@ -36,8 +34,9 @@ const defineFor = memoize((Matrix) => {
 			const VS = transpose(Vt, R, N)
 			for (let r = 0; r < R; r++) {
 				const s = singularValues[r]
-				for (let m = 0; m < M; m++) {
-					_div$$$(VS[m * R + r], s)
+				for (let n = 0; n < N; n++) {
+					const cell = VS[n * R + r]
+					_divTo(cell, cell, s)
 				}
 			}
 

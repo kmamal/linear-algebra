@@ -3,19 +3,17 @@ const { memoize } = require('@kmamal/util/function/memoize')
 const defineFor = memoize((Matrix) => {
 	const {
 		__info: { isPrimitive },
-		clone: _clone,
-		neg: _neg,
-		mul: _mul,
 		eq: _eq,
 		fromNumber: _fromNumber,
+		_clone,
+		_negTo,
+		_mulTo,
 	} = Matrix.Algebra
-
-	const _neg$$$ = _neg.$$$
-	const _mul$$$ = _mul.$$$
 
 	const _ZERO = _fromNumber(0)
 
 	const { decomposeLU } = require('./decompose-lu').defineFor(Matrix)
+	const { decomposeCholesky } = require('./decompose-cholesky').defineFor(Matrix)
 
 	const determinantFromLU = isPrimitive
 		? ({ U, numSwaps }, M, N) => {
@@ -35,13 +33,13 @@ const defineFor = memoize((Matrix) => {
 			if (M !== N) { throw new Error("not square") }
 
 			const prod = _clone(U[0])
-			if (_eq(prod, _ZERO)) { return 0 }
+			if (_eq(prod, _ZERO)) { return _clone(_ZERO) }
 			for (let i = 1; i < N; i++) {
 				const u = U[i * N + i]
 				if (_eq(u, _ZERO)) { return _clone(_ZERO) }
-				_mul$$$(prod, u)
+				_mulTo(prod, prod, u)
 			}
-			if (numSwaps % 2 === 1) { _neg$$$(prod) }
+			if (numSwaps % 2 === 1) { _negTo(prod, prod) }
 			return prod
 		}
 
@@ -54,9 +52,41 @@ const defineFor = memoize((Matrix) => {
 		return determinantFromLU(lu, M, N)
 	}
 
+	const determinantFromCholesky = isPrimitive
+		? ({ L }, M, N) => {
+			if (M !== N) { throw new Error("not square") }
+
+			let prod = L[0]
+			for (let i = 1; i < N; i++) {
+				prod *= L[i * N + i]
+			}
+			return prod * prod
+		}
+		: ({ L }, M, N) => {
+			if (M !== N) { throw new Error("not square") }
+
+			const prod = _clone(L[0])
+			for (let i = 1; i < N; i++) {
+				_mulTo(prod, prod, L[i * N + i])
+			}
+			_mulTo(prod, prod, prod)
+			return prod
+		}
+
+	const determinantViaCholesky = (mat, M, N) => {
+		const { length } = mat
+		if (M * N !== length) { throw new Error("bad length") }
+		if (M !== N) { throw new Error("not square") }
+
+		const cholesky = decomposeCholesky(mat, M, N)
+		return determinantFromCholesky(cholesky, M, N)
+	}
+
 	return {
 		determinantFromLU,
 		determinant,
+		determinantFromCholesky,
+		determinantViaCholesky,
 	}
 })
 

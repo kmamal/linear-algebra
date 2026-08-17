@@ -16,35 +16,26 @@ const defineFor = memoize((Algebra) => {
 		__info: { isPrimitive },
 		isFinite: _isFinite,
 		isNaN: _isNaN,
-		clone: _clone,
-		copy: _copy,
+		_clone,
+		_copy,
 		neg: _neg,
 		abs: _abs,
 		add: _add,
 		sub: _sub,
 		mul: _mul,
 		div: _div,
-		inverse: _inverse,
 		neq: _neq,
 		sqrt: _sqrt,
-		_fromNumber,
-		_toNumber,
+		fromNumber: _fromNumber,
+		toNumber: _toNumber,
+		_negTo,
+		_absTo,
+		_addTo,
+		_subTo,
+		_mulTo,
+		_divTo,
+		_inverseTo,
 	} = Algebra
-
-	const _negTo = _neg.to
-	const _neg$$$ = _neg.$$$
-	const _absTo = _abs.to
-	const _abs$$$ = _abs.$$$
-	const _addTo = _add.to
-	const _add$$$ = _add.$$$
-	const _subTo = _sub.to
-	const _sub$$$ = _sub.$$$
-	const _mulTo = _mul.to
-	const _mul$$$ = _mul.$$$
-	const _divTo = _div.to
-	const _div$$$ = _div.$$$
-	const _inverse$$$ = _inverse.$$$
-	const _sqrt$$$ = _sqrt.$$$
 
 	const _ZERO = Algebra.fromNumber(0)
 	const _ONE = Algebra.fromNumber(1)
@@ -81,7 +72,7 @@ const defineFor = memoize((Algebra) => {
 		: (dst, v) => forEachTwo(dst, v, _negTo)
 	const neg$$$ = isPrimitive
 		? (v) => map$$$(v, _neg)
-		: (v) => forEach(v, _neg$$$)
+		: (v) => forEach(v, (x) => _negTo(x, x))
 	neg.to = negTo
 	neg.$$$ = neg$$$
 
@@ -91,7 +82,7 @@ const defineFor = memoize((Algebra) => {
 		: (dst, v) => forEachTwo(dst, v, _absTo)
 	const abs$$$ = isPrimitive
 		? (v) => map$$$(v, _abs)
-		: (v) => forEach(v, _abs$$$)
+		: (v) => forEach(v, (x) => _absTo(x, x))
 	abs.to = absTo
 	abs.$$$ = abs$$$
 
@@ -101,7 +92,7 @@ const defineFor = memoize((Algebra) => {
 		: (dst, a, b) => forEachThree(dst, a, b, _addTo)
 	const add$$$ = isPrimitive
 		? (a, b) => combine$$$(a, b, _add)
-		: (a, b) => forEachTwo(a, b, _add$$$)
+		: (a, b) => forEachTwo(a, b, (x, y) => _addTo(x, x, y))
 	add.to = addTo
 	add.$$$ = add$$$
 
@@ -111,7 +102,7 @@ const defineFor = memoize((Algebra) => {
 		: (dst, a, b) => forEachThree(dst, a, b, _subTo)
 	const sub$$$ = isPrimitive
 		? (a, b) => combine$$$(a, b, _sub)
-		: (a, b) => forEachTwo(a, b, _sub$$$)
+		: (a, b) => forEachTwo(a, b, (x, y) => _subTo(x, x, y))
 	sub.to = subTo
 	sub.$$$ = sub$$$
 
@@ -121,7 +112,7 @@ const defineFor = memoize((Algebra) => {
 		: (dst, a, b) => forEachThree(dst, a, b, _mulTo)
 	const mul$$$ = isPrimitive
 		? (a, b) => combine$$$(a, b, _mul)
-		: (a, b) => forEachTwo(a, b, _mul$$$)
+		: (a, b) => forEachTwo(a, b, (x, y) => _mulTo(x, x, y))
 	mul.to = mulTo
 	mul.$$$ = mul$$$
 
@@ -131,7 +122,7 @@ const defineFor = memoize((Algebra) => {
 		: (dst, a, b) => forEachThree(dst, a, b, _divTo)
 	const div$$$ = isPrimitive
 		? (a, b) => combine$$$(a, b, _div)
-		: (a, b) => forEachTwo(a, b, _div$$$)
+		: (a, b) => forEachTwo(a, b, (x, y) => _divTo(x, x, y))
 	div.to = divTo
 	div.$$$ = div$$$
 
@@ -146,7 +137,8 @@ const defineFor = memoize((Algebra) => {
 		: (a, b) => {
 			const _res = _mul(a[0], b[0])
 			for (let i = 1; i < a.length; i++) {
-				_add$$$(_res, _mulTo(_tmp, a[i], b[i]))
+				_mulTo(_tmp, a[i], b[i])
+				_addTo(_res, _res, _tmp)
 			}
 			return _res
 		}
@@ -154,7 +146,8 @@ const defineFor = memoize((Algebra) => {
 		? (dst, a, b) => {
 			_mulTo(dst, a[0], b[0])
 			for (let i = 1; i < a.length; i++) {
-				_add$$$(dst, _mulTo(_tmp, a[i], b[i]))
+				_mulTo(_tmp, a[i], b[i])
+				_addTo(dst, dst, _tmp)
 			}
 			return dst
 		}
@@ -224,7 +217,7 @@ const defineFor = memoize((Algebra) => {
 		}
 		: (v, s) => {
 			for (let i = 0; i < v.length; i++) {
-				_mul$$$(v[i], s)
+				_mulTo(v[i], v[i], s)
 			}
 			return v
 		}
@@ -237,19 +230,31 @@ const defineFor = memoize((Algebra) => {
 
 	const norm = (v) => _sqrt(normSquared(v))
 	const normTo = !isPrimitive
-		? (dst, v) => _sqrt$$$(normSquaredTo(dst, v))
+		? (dst, v) => {
+			normSquaredTo(dst, v)
+			_copy(dst, _sqrt(dst))
+			return dst
+		}
 		: null
 	norm.to = normTo
 
+	const _inverseNormTo = !isPrimitive
+		? (dst, v) => {
+			normTo(dst, v)
+			_inverseTo(dst, dst)
+			return dst
+		}
+		: null
+
 	const normalize = isPrimitive
 		? (v) => scale(v, _ONE / norm(v))
-		: (v) => scale(v, _inverse$$$(normTo(_tmp, v)))
+		: (v) => scale(v, _inverseNormTo(_tmp, v))
 	const normalizeTo = isPrimitive
 		? (dst, v) => scaleTo(dst, v, _ONE / norm(v))
-		: (dst, v) => scaleTo(dst, v, _inverse$$$(normTo(_tmp, v)))
+		: (dst, v) => scaleTo(dst, v, _inverseNormTo(_tmp, v))
 	const normalize$$$ = isPrimitive
 		? (v) => scale$$$(v, _ONE / norm(v))
-		: (v) => scale$$$(v, _inverse$$$(normTo(_tmp, v)))
+		: (v) => scale$$$(v, _inverseNormTo(_tmp, v))
 	normalize.to = normalizeTo
 	normalize.$$$ = normalize$$$
 

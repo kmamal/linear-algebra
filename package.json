@@ -12,11 +12,11 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@kmamal/util": "^0.2.29"
+    "@kmamal/util": "0.2.29"
   },
   "devDependencies": {
-    "@kmamal/numbers": "^0.0.12",
-    "@kmamal/testing": "^0.0.31"
+    "@kmamal/numbers": "0.0.14",
+    "@kmamal/testing": "0.0.31"
   },
   "exports": {
     "./vec3": "./src/vec3.js",
@@ -30,6 +30,7 @@
     "./matrix/decompose-lu": "./src/matrix/decompose-lu.js",
     "./matrix/determinant": "./src/matrix/determinant.js",
     "./matrix/weighted-least-squares": "./src/matrix/weighted-least-squares.js",
+    "./matrix/decompose-cholesky": "./src/matrix/decompose-cholesky.js",
     "./matrix/pseudoinverse": "./src/matrix/pseudoinverse.js",
     "./matrix/ridge": "./src/matrix/ridge.js",
     "./matrix/condition-number": "./src/matrix/condition-number.js",

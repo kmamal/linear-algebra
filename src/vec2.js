@@ -12,15 +12,14 @@ const defineFor = memoize((Algebra) => {
 		NaN: _NAN,
 		isFinite: _isFinite,
 		isNaN: _isNaN,
-		clone: _clone,
-		copy: _copy,
+		_clone,
+		_copy,
 		neg: _neg,
 		abs: _abs,
 		add: _add,
 		sub: _sub,
 		mul: _mul,
 		div: _div,
-		inverse: _inverse,
 		eq: _eq,
 		neq: _neq,
 		sqrt: _sqrt,
@@ -30,25 +29,16 @@ const defineFor = memoize((Algebra) => {
 		min: _min,
 		fromNumber: _fromNumber,
 		toNumber: _toNumber,
+		_negTo,
+		_absTo,
+		_addTo,
+		_subTo,
+		_mulTo,
+		_divTo,
+		_inverseTo,
+		_minTo,
+		_maxTo,
 	} = Algebra
-
-	const _negTo = _neg.to
-	const _neg$$$ = _neg.$$$
-	const _absTo = _abs.to
-	const _abs$$$ = _abs.$$$
-	const _addTo = _add.to
-	const _add$$$ = _add.$$$
-	const _subTo = _sub.to
-	const _sub$$$ = _sub.$$$
-	const _mulTo = _mul.to
-	const _mul$$$ = _mul.$$$
-	const _divTo = _div.to
-	const _div$$$ = _div.$$$
-	const _inverse$$$ = _inverse.$$$
-	const _sqrt$$$ = _sqrt.$$$
-	const _min$$$ = _min.$$$
-	const _max$$$ = _max.$$$
-	const _acos$$$ = _acos.$$$
 
 	const _MINUS_ONE = _fromNumber(-1)
 	const _ZERO = _fromNumber(0)
@@ -111,8 +101,8 @@ const defineFor = memoize((Algebra) => {
 		}
 		: (v) => {
 			const [ x, y ] = v
-			_neg$$$(x)
-			_neg$$$(y)
+			_negTo(x, x)
+			_negTo(y, y)
 			return v
 		}
 	neg.to = negTo
@@ -142,8 +132,8 @@ const defineFor = memoize((Algebra) => {
 		}
 		: (v) => {
 			const [ x, y ] = v
-			_abs$$$(x)
-			_abs$$$(y)
+			_absTo(x, x)
+			_absTo(y, y)
 			return v
 		}
 	abs.to = absTo
@@ -177,8 +167,8 @@ const defineFor = memoize((Algebra) => {
 		}
 		: (a, [ bx, by ]) => {
 			const [ ax, ay ] = a
-			_add$$$(ax, bx)
-			_add$$$(ay, by)
+			_addTo(ax, ax, bx)
+			_addTo(ay, ay, by)
 			return a
 		}
 	add.to = addTo
@@ -212,8 +202,8 @@ const defineFor = memoize((Algebra) => {
 		}
 		: (a, [ bx, by ]) => {
 			const [ ax, ay ] = a
-			_sub$$$(ax, bx)
-			_sub$$$(ay, by)
+			_subTo(ax, ax, bx)
+			_subTo(ay, ay, by)
 			return a
 		}
 	sub.to = subTo
@@ -247,8 +237,8 @@ const defineFor = memoize((Algebra) => {
 		}
 		: (a, [ bx, by ]) => {
 			const [ ax, ay ] = a
-			_mul$$$(ax, bx)
-			_mul$$$(ay, by)
+			_mulTo(ax, ax, bx)
+			_mulTo(ay, ay, by)
 			return a
 		}
 	mul.to = mulTo
@@ -282,8 +272,8 @@ const defineFor = memoize((Algebra) => {
 		}
 		: (a, [ bx, by ]) => {
 			const [ ax, ay ] = a
-			_div$$$(ax, bx)
-			_div$$$(ay, by)
+			_divTo(ax, ax, bx)
+			_divTo(ay, ay, by)
 			return a
 		}
 	div.to = divTo
@@ -293,16 +283,18 @@ const defineFor = memoize((Algebra) => {
 		? ([ ax, ay ], [ bx, by ]) => _ZERO
 			+ ax * bx
 			+ ay * by
-		: ([ ax, ay ], [ bx, by ]) => _add(
-			_mulTo(_tmp1, ax, bx),
-			_mulTo(_tmp2, ay, by),
-		)
+		: ([ ax, ay ], [ bx, by ]) => {
+			_mulTo(_tmp1, ax, bx)
+			_mulTo(_tmp2, ay, by)
+			return _add(_tmp1, _tmp2)
+		}
 	const dotTo = !isPrimitive
-		? (dst, [ ax, ay ], [ bx, by ]) => _addTo(
-			dst,
-			_mulTo(_tmp1, ax, bx),
-			_mulTo(_tmp2, ay, by),
-		)
+		? (dst, [ ax, ay ], [ bx, by ]) => {
+			_mulTo(_tmp1, ax, bx)
+			_mulTo(_tmp2, ay, by)
+			_addTo(dst, _tmp1, _tmp2)
+			return dst
+		}
 		: null
 	dot.to = dotTo
 
@@ -310,16 +302,18 @@ const defineFor = memoize((Algebra) => {
 		? ([ ax, ay ], [ bx, by ]) => _ZERO
 			+ ax * by
 			- ay * bx
-		: ([ ax, ay ], [ bx, by ]) => _sub(
-			_mulTo(_tmp1, ax, by),
-			_mulTo(_tmp2, ay, bx),
-		)
+		: ([ ax, ay ], [ bx, by ]) => {
+			_mulTo(_tmp1, ax, by)
+			_mulTo(_tmp2, ay, bx)
+			return _sub(_tmp1, _tmp2)
+		}
 	const crossTo = !isPrimitive
-		? (dst, [ ax, ay ], [ bx, by ]) => _subTo(
-			dst,
-			_mulTo(_tmp1, ax, by),
-			_mulTo(_tmp2, ay, bx),
-		)
+		? (dst, [ ax, ay ], [ bx, by ]) => {
+			_mulTo(_tmp1, ax, by)
+			_mulTo(_tmp2, ay, bx)
+			_subTo(dst, _tmp1, _tmp2)
+			return dst
+		}
 		: null
 	cross.to = crossTo
 
@@ -342,10 +336,12 @@ const defineFor = memoize((Algebra) => {
 			const normProd = {}
 			normTo(_tmp1, a)
 			normTo(normProd, b)
-			_mul$$$(normProd, _tmp1)
+			_mulTo(normProd, normProd, _tmp1)
 			dotTo(_tmp2, a, b)
-			const cosa = _div$$$(_tmp2, normProd)
-			return _acos$$$(_min$$$(_max$$$(cosa, _MINUS_ONE), _ONE))
+			_divTo(_tmp2, _tmp2, normProd)
+			_maxTo(_tmp2, _tmp2, _MINUS_ONE)
+			_minTo(_tmp2, _tmp2, _ONE)
+			return _acos(_tmp2)
 		}
 
 	const eq = isPrimitive
@@ -392,8 +388,8 @@ const defineFor = memoize((Algebra) => {
 		}
 		: (v, s) => {
 			const [ x, y ] = v
-			_mul$$$(x, s)
-			_mul$$$(y, s)
+			_mulTo(x, x, s)
+			_mulTo(y, y, s)
 			return v
 		}
 	scale.to = scaleTo
@@ -408,22 +404,32 @@ const defineFor = memoize((Algebra) => {
 		? (dst, v) => dotTo(dst, v, v)
 		: null
 
-	const norm = isPrimitive
-		? (v) => _sqrt(normSquared(v))
-		: (v) => _sqrt$$$(normSquared(v))
+	const norm = (v) => _sqrt(normSquared(v))
 	const normTo = !isPrimitive
-		? (dst, v) => _sqrt$$$(normSquaredTo(dst, v))
+		? (dst, v) => {
+			normSquaredTo(dst, v)
+			_copy(dst, _sqrt(dst))
+			return dst
+		}
+		: null
+
+	const _inverseNormTo = !isPrimitive
+		? (dst, v) => {
+			normTo(dst, v)
+			_inverseTo(dst, dst)
+			return dst
+		}
 		: null
 
 	const normalize = isPrimitive
 		? (v) => scale(v, _ONE / norm(v))
-		: (v) => scale(v, _inverse$$$(normTo(_tmp1, v)))
+		: (v) => scale(v, _inverseNormTo(_tmp1, v))
 	const normalizeTo = isPrimitive
 		? (dst, v) => scaleTo(dst, v, _ONE / norm(v))
-		: (dst, v) => scaleTo(dst, v, _inverse$$$(normTo(_tmp1, v)))
+		: (dst, v) => scaleTo(dst, v, _inverseNormTo(_tmp1, v))
 	const normalize$$$ = isPrimitive
 		? (v) => scale$$$(v, _ONE / norm(v))
-		: (v) => scale$$$(v, _inverse$$$(normTo(_tmp1, v)))
+		: (v) => scale$$$(v, _inverseNormTo(_tmp1, v))
 	normalize.to = normalizeTo
 	normalize.$$$ = normalize$$$
 

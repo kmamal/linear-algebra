@@ -21,8 +21,8 @@ const defineFor = memoize((Algebra) => {
 		__info: { isPrimitive },
 		isFinite: _isFinite,
 		isNaN: _isNaN,
-		clone: _clone,
-		copy: _copy,
+		_clone,
+		_copy,
 		neg: _neg,
 		abs: _abs,
 		add: _add,
@@ -33,20 +33,13 @@ const defineFor = memoize((Algebra) => {
 		fromNumber: _fromNumber,
 		toNumber: _toNumber,
 		toString: _toString,
+		_negTo,
+		_absTo,
+		_addTo,
+		_subTo,
+		_mulTo,
+		_divTo,
 	} = Algebra
-
-	const _negTo = _neg.to
-	const _neg$$$ = _neg.$$$
-	const _absTo = _abs.to
-	const _abs$$$ = _abs.$$$
-	const _addTo = _add.to
-	const _add$$$ = _add.$$$
-	const _subTo = _sub.to
-	const _sub$$$ = _sub.$$$
-	const _mulTo = _mul.to
-	const _mul$$$ = _mul.$$$
-	const _divTo = _div.to
-	const _div$$$ = _div.$$$
 
 	const _ZERO = Algebra.fromNumber(0)
 	const _ONE = Algebra.fromNumber(1)
@@ -63,7 +56,7 @@ const defineFor = memoize((Algebra) => {
 			const res = new Array(N * N)
 			for (let i = 0; i < N; i++) {
 				for (let j = 0; j < N; j++) {
-					res[i * N + j] = _clone(i === j ? _ZERO : _ONE)
+					res[i * N + j] = _clone(i === j ? _ONE : _ZERO)
 				}
 			}
 			return res
@@ -201,17 +194,17 @@ const defineFor = memoize((Algebra) => {
 		: (dst, m) => forEachTwo(dst, m, _negTo)
 	const neg$$$ = isPrimitive
 		? (m) => map$$$(m, _neg)
-		: (m) => forEach(m, _neg$$$)
+		: (m) => forEach(m, (x) => _negTo(x, x))
 	neg.to = negTo
 	neg.$$$ = neg$$$
 
 	const abs = (m) => map(m, _abs)
 	const absTo = isPrimitive
 		? (dst, m) => mapTo(dst, m, _abs)
-		: (dst, m) => mapTo(dst, m, _absTo)
+		: (dst, m) => forEachTwo(dst, m, _absTo)
 	const abs$$$ = isPrimitive
 		? (m) => map$$$(m, _abs)
-		: (m) => forEach(m, _abs$$$)
+		: (m) => forEach(m, (x) => _absTo(x, x))
 	abs.to = absTo
 	abs.$$$ = abs$$$
 
@@ -221,7 +214,7 @@ const defineFor = memoize((Algebra) => {
 		: (dst, a, b) => forEachThree(dst, a, b, _addTo)
 	const add$$$ = isPrimitive
 		? (a, b) => combine$$$(a, b, _add)
-		: (a, b) => forEachTwo(a, b, _add$$$)
+		: (a, b) => forEachTwo(a, b, (x, y) => _addTo(x, x, y))
 	add.to = addTo
 	add.$$$ = add$$$
 
@@ -231,7 +224,7 @@ const defineFor = memoize((Algebra) => {
 		: (dst, a, b) => forEachThree(dst, a, b, _subTo)
 	const sub$$$ = isPrimitive
 		? (a, b) => combine$$$(a, b, _sub)
-		: (a, b) => forEachTwo(a, b, _sub$$$)
+		: (a, b) => forEachTwo(a, b, (x, y) => _subTo(x, x, y))
 	sub.to = subTo
 	sub.$$$ = sub$$$
 
@@ -241,7 +234,7 @@ const defineFor = memoize((Algebra) => {
 		: (dst, a, b) => forEachThree(dst, a, b, _mulTo)
 	const mul$$$ = isPrimitive
 		? (a, b) => combine$$$(a, b, _mul)
-		: (a, b) => forEachTwo(a, b, _mul$$$)
+		: (a, b) => forEachTwo(a, b, (x, y) => _mulTo(x, x, y))
 	mul.to = mulTo
 	mul.$$$ = mul$$$
 
@@ -251,7 +244,7 @@ const defineFor = memoize((Algebra) => {
 		: (dst, a, b) => forEachThree(dst, a, b, _divTo)
 	const div$$$ = isPrimitive
 		? (a, b) => combine$$$(a, b, _div)
-		: (a, b) => forEachTwo(a, b, _div$$$)
+		: (a, b) => forEachTwo(a, b, (x, y) => _divTo(x, x, y))
 	div.to = divTo
 	div.$$$ = div$$$
 
@@ -297,7 +290,12 @@ const defineFor = memoize((Algebra) => {
 			dst.length = length
 			for (let m = 0; m < M; m++) {
 				for (let n = 0; n < N; n++) {
-					_copy(dst[n * M + m], mat[m * N + n])
+					const i = n * M + m
+					if (dst[i] === undefined) {
+						dst[i] = _clone(mat[m * N + n])
+					} else {
+						_copy(dst[i], mat[m * N + n])
+					}
 				}
 			}
 			return dst
@@ -316,7 +314,13 @@ const defineFor = memoize((Algebra) => {
 		}
 
 		transposeTo(_tmpMat, mat, M, N)
-		copyArray$$$(mat, _tmpMat)
+		if (isPrimitive) {
+			copyArray$$$(mat, _tmpMat)
+		} else {
+			for (let i = 0; i < length; i++) {
+				_copy(mat[i], _tmpMat[i])
+			}
+		}
 		return mat
 	}
 	transpose.to = transposeTo
@@ -351,9 +355,10 @@ const defineFor = memoize((Algebra) => {
 
 			const res = new Array(M)
 			for (let m = 0; m < M; m++) {
-				const dot = _mul(mat[m], vec[0])
+				const dot = _mul(mat[m * K], vec[0])
 				for (let k = 1; k < K; k++) {
-					_add$$$(dot, _mulTo(_tmp, mat[m * K + k], vec[k]))
+					_mulTo(_tmp, mat[m * K + k], vec[k])
+					_addTo(dot, dot, _tmp)
 				}
 				res[m] = dot
 			}
@@ -371,9 +376,11 @@ const defineFor = memoize((Algebra) => {
 
 			dst.length = M
 			for (let m = 0; m < M; m++) {
-				const dot = _mulTo(dst[m], mat[m], vec[0])
+				const dot = dst[m]
+				_mulTo(dot, mat[m * K], vec[0])
 				for (let k = 1; k < K; k++) {
-					_add$$$(dot, _mulTo(_tmp, mat[m * K + k], vec[k]))
+					_mulTo(_tmp, mat[m * K + k], vec[k])
+					_addTo(dot, dot, _tmp)
 				}
 			}
 			return dst
@@ -406,7 +413,8 @@ const defineFor = memoize((Algebra) => {
 			for (let n = 0; n < N; n++) {
 				const dot = _mul(vec[0], mat[n])
 				for (let k = 1; k < K; k++) {
-					_add$$$(dot, _mulTo(_tmp, vec[k], mat[k * N + n]))
+					_mulTo(_tmp, vec[k], mat[k * N + n])
+					_addTo(dot, dot, _tmp)
 				}
 				res[n] = dot
 			}
@@ -424,9 +432,11 @@ const defineFor = memoize((Algebra) => {
 
 			dst.length = N
 			for (let n = 0; n < N; n++) {
-				const dot = _mulTo(dst[n], vec[0], mat[n])
+				const dot = dst[n]
+				_mulTo(dot, vec[0], mat[n])
 				for (let k = 1; k < K; k++) {
-					_add$$$(dot, _mulTo(_tmp, vec[k], mat[k * N + n]))
+					_mulTo(_tmp, vec[k], mat[k * N + n])
+					_addTo(dot, dot, _tmp)
 				}
 			}
 			return dst
@@ -471,7 +481,8 @@ const defineFor = memoize((Algebra) => {
 				for (let am = 0; am < AM; am++) {
 					const dot = _mul(a[am * K], bT[bn * K])
 					for (let k = 1; k < K; k++) {
-						_add$$$(dot, _mulTo(_tmp, a[am * K + k], bT[bn * K + k]))
+						_mulTo(_tmp, a[am * K + k], bT[bn * K + k])
+						_addTo(dot, dot, _tmp)
 					}
 					res[am * BN + bn] = dot
 				}
@@ -493,9 +504,11 @@ const defineFor = memoize((Algebra) => {
 			dst.length = AM * BN
 			for (let bn = 0; bn < BN; bn++) {
 				for (let am = 0; am < AM; am++) {
-					const dot = _mulTo(dst[am * BN + bn], a[am * K], bT[bn * K])
+					const dot = dst[am * BN + bn]
+					_mulTo(dot, a[am * K], bT[bn * K])
 					for (let k = 1; k < K; k++) {
-						_add$$$(dot, _mulTo(_tmp, a[am * K + k], bT[bn * K + k]))
+						_mulTo(_tmp, a[am * K + k], bT[bn * K + k])
+						_addTo(dot, dot, _tmp)
 					}
 				}
 			}
@@ -566,7 +579,7 @@ const defineFor = memoize((Algebra) => {
 		}
 		: (m, s) => {
 			for (let i = 0; i < m.length; i++) {
-				_mul$$$(m[i], s)
+				_mulTo(m[i], m[i], s)
 			}
 			return m
 		}

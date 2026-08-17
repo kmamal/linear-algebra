@@ -7,12 +7,11 @@ const defineFor = memoize((Matrix) => {
 
 	const {
 		__info: { isPrimitive },
-		add: _add,
+		div: _div,
+		_addTo,
 	} = Matrix.Algebra
 
-	const _add$$$ = _add.$$$
-
-	const { solve } = require('./solve').defineFor(Matrix)
+	const { solveViaCholesky } = require('./solve').defineFor(Matrix)
 
 	const {
 		gramMatrix,
@@ -31,7 +30,8 @@ const defineFor = memoize((Matrix) => {
 		: (mat, M, N, lambda) => {
 			const gram = gramMatrix(mat, M, N)
 			for (let i = 0; i < N; i++) {
-				_add$$$(gram[i * N + i], lambda)
+				const cell = gram[i * N + i]
+				_addTo(cell, cell, lambda)
 			}
 			return gram
 		}
@@ -43,21 +43,36 @@ const defineFor = memoize((Matrix) => {
 
 		const aTa = gramMatrixPlusRidge(a, M, N, lambda)
 		const aTb = mulVecMat(b, a, M, N)
-		return solve(aTa, N, N, aTb)
+		return solveViaCholesky(aTa, N, N, aTb)
 	}
 
-	const ridgeFromSVD = (svd, M, N, b, lambda) => {
-		const { singularValues, ...rest } = svd
-		const R = singularValues.length
-		const ridgedValues = new Array(R)
-		for (let i = 0; i < R; i++) {
-			const sigma = singularValues[i]
-			ridgedValues[i] = (sigma ** 2 + lambda) / sigma
+	const ridgeFromSVD = isPrimitive
+		? (svd, M, N, b, lambda) => {
+			const { singularValues, ...rest } = svd
+			const R = singularValues.length
+			const ridgedValues = new Array(R)
+			for (let i = 0; i < R; i++) {
+				const sigma = singularValues[i]
+				ridgedValues[i] = sigma + lambda / sigma
+			}
+			const ridgedSvd = { ...rest, singularValues: ridgedValues }
+
+			return leastSquaresFromSVD(ridgedSvd, M, N, b)
 		}
-		const ridgedSvd = { ...rest, singularValues: ridgedValues }
+		: (svd, M, N, b, lambda) => {
+			const { singularValues, ...rest } = svd
+			const R = singularValues.length
+			const ridgedValues = new Array(R)
+			for (let i = 0; i < R; i++) {
+				const sigma = singularValues[i]
+				const ridged = _div(lambda, sigma)
+				_addTo(ridged, ridged, sigma)
+				ridgedValues[i] = ridged
+			}
+			const ridgedSvd = { ...rest, singularValues: ridgedValues }
 
-		return leastSquaresFromSVD(ridgedSvd, M, N, b)
-	}
+			return leastSquaresFromSVD(ridgedSvd, M, N, b)
+		}
 
 	const ridge = (a, M, N, b, lambda) => {
 		const { length } = a

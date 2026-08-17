@@ -22,9 +22,9 @@ const M44 = 15
 
 const defineFor = memoize((Algebra) => {
 	const {
+		__info: { isPrimitive },
 		isFinite: _isFinite,
 		isNaN: _isNaN,
-		clone: _clone,
 		neg: _neg,
 		add: _add,
 		sub: _sub,
@@ -36,6 +36,8 @@ const defineFor = memoize((Algebra) => {
 		fromNumber: _fromNumber,
 		toNumber: _toNumber,
 	} = Algebra
+
+	const _clone = isPrimitive ? (x) => x : Algebra._clone
 
 	const _add3 = (a, b, c) => _add(_add(a, b), c)
 
