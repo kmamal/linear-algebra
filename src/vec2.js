@@ -334,9 +334,8 @@ const defineFor = memoize((Algebra) => {
 		}
 		: (a, b) => {
 			const normProd = {}
-			normTo(_tmp1, a)
 			normTo(normProd, b)
-			_mulTo(normProd, normProd, _tmp1)
+			_mulTo(normProd, normProd, normTo(_tmp1, a))
 			dotTo(_tmp2, a, b)
 			_divTo(_tmp2, _tmp2, normProd)
 			_maxTo(_tmp2, _tmp2, _MINUS_ONE)

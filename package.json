@@ -12,11 +12,11 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@kmamal/util": "0.2.29"
+    "@kmamal/util": "0.4.0"
   },
   "devDependencies": {
     "@kmamal/numbers": "0.0.14",
-    "@kmamal/testing": "0.0.31"
+    "@kmamal/testing": "0.0.34"
   },
   "exports": {
     "./vec3": "./src/vec3.js",

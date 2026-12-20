@@ -10,6 +10,7 @@ const combineTo = combine.to
 const combine$$$ = combine.$$$
 
 const _tmp = {}
+const _tmpNorm = {}
 
 const defineFor = memoize((Algebra) => {
 	const {
@@ -248,13 +249,13 @@ const defineFor = memoize((Algebra) => {
 
 	const normalize = isPrimitive
 		? (v) => scale(v, _ONE / norm(v))
-		: (v) => scale(v, _inverseNormTo(_tmp, v))
+		: (v) => scale(v, _inverseNormTo(_tmpNorm, v))
 	const normalizeTo = isPrimitive
 		? (dst, v) => scaleTo(dst, v, _ONE / norm(v))
-		: (dst, v) => scaleTo(dst, v, _inverseNormTo(_tmp, v))
+		: (dst, v) => scaleTo(dst, v, _inverseNormTo(_tmpNorm, v))
 	const normalize$$$ = isPrimitive
 		? (v) => scale$$$(v, _ONE / norm(v))
-		: (v) => scale$$$(v, _inverseNormTo(_tmp, v))
+		: (v) => scale$$$(v, _inverseNormTo(_tmpNorm, v))
 	normalize.to = normalizeTo
 	normalize.$$$ = normalize$$$
 

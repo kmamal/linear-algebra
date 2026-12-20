@@ -2,6 +2,11 @@ const { test } = require('@kmamal/testing')
 const N = require('@kmamal/numbers/js')
 const V = require('./vector').defineFor(N)
 
+const floatEqual = (t, actual, expected, tollerance = 1e-5) => t.ok(
+	Math.abs(actual - expected) < tollerance,
+	{ actual, expected },
+)
+
 const tmp = []
 
 test("vector.isFinite", (t) => {
@@ -243,4 +248,14 @@ test("vector.normalize.$$$", (t) => {
 	t.equal(V.normalize.$$$([ 0, 0, 0, 2 ]), [ 0, 0, 0, 1 ])
 	t.equal(V.normalize.$$$([ 0, 2, 0, 0 ]), [ 0, 1, 0, 0 ])
 	t.equal(V.normalize.$$$([ 0, 0, 0, -4 ]), [ 0, 0, 0, -1 ])
+})
+
+test("vector.normalize rational", (t) => {
+	const R = require('@kmamal/numbers/rational')
+	const RV = require('./vector').defineFor(R)
+	const v = RV.normalize(RV.fromNumbers(3, 4, 0))
+	const [ x, y, z ] = RV.toNumbers(v)
+	floatEqual(t, x, 0.6)
+	floatEqual(t, y, 0.8)
+	floatEqual(t, z, 0)
 })

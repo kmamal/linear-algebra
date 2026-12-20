@@ -263,3 +263,12 @@ test("vec2.normalize.$$$", (t) => {
 	t.equal(V2.normalize.$$$([ 2, 0 ]), [ 1, 0 ])
 	t.equal(V2.normalize.$$$([ 0, -4 ]), [ 0, -1 ])
 })
+
+test("vec2.angle2 rational", (t) => {
+	const R = require('@kmamal/numbers/rational')
+	const RV2 = require('./vec2').defineFor(R)
+	const a = RV2.fromNumbers(3, 4)
+	const b = RV2.fromNumbers(1, 0)
+	floatEqual(t, R.toNumber(RV2.angle2(a, b)), Math.acos(0.6))
+	floatEqual(t, R.toNumber(RV2.angle2(b, a)), Math.acos(0.6))
+})
